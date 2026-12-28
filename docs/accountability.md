@@ -116,7 +116,8 @@ terrakeep accountability record FILE --reviewer H --second ID [--dry-run]
         30 days, no reply:   status_changed notified → no_response
 ```
 
-**Who may append.** Only `record` appends, with the ledger's signing key. The deciding actor is
+**Who may append.** Only `record` appends, with the ledger's signing key, and only while `EARTHDECK_ACCOUNTABILITY`
+is `on` (a dry run always works). The deciding actor is
 `reviewer:<handle>` (a neutral handle, never a name). `attributed` needs two distinct reviewers who are neither
 the rule that opened the case nor its narrator: the owner's handle and a second identity (`reviewer:` or
 `model:`) that checked the operator against a source other than the two files. Evidence records are written by

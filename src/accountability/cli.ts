@@ -6,7 +6,8 @@
 //                                      write what happened into the ledger: a notice that was sent, a reply, silence
 //
 // Nothing here sends anything, and nothing here writes to the public site. `record` is the only command that
-// appends to the ledger, and it refuses to name an operator that was told less than 72 hours ago.
+// appends to the ledger: only while EARTHDECK_ACCOUNTABILITY is `on` (--dry-run always works), and it refuses to
+// name an operator that was told less than 72 hours ago.
 // Exit codes: 0 done · 1 refused / verification failed · 2 usage.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -15,6 +16,7 @@ import { ledgerDir } from "../config.js";
 import { reviewerActor } from "../ledger/corrections.js";
 import { Ledger } from "../ledger/store.js";
 import { emptyProblems } from "../ledger/verify.js";
+import { accountabilityMode } from "./mode.js";
 import { noticeDraft } from "./notice.js";
 import { operatorRegistry } from "./operators.js";
 import { applyRecord, commitmentsFor, isSiteCase, onLedger, parseRecordFile, planRecord, proposeAttribution } from "./record.js";
@@ -28,7 +30,8 @@ export const ACCOUNTABILITY_USAGE = [
   "       attribute: what the pinned operator records say about every flaring case. Printed, never published.",
   "       notices: one plain-text draft per published case whose operator a record names and who has not been told. Nothing is sent.",
   "       record: { \"version\": 1, \"notices\": [ { findingId, sentAt, channelKind, noticeSha256 } ], \"replies\": [ { findingId, receivedAt, text } ] }",
-  "               names an operator in the ledger no earlier than 72 h after its notice; --dry-run prints the events and needs no key.",
+  "               names an operator in the ledger no earlier than 72 h after its notice, and only with EARTHDECK_ACCOUNTABILITY=on;",
+  "               --dry-run prints the events and needs neither.",
 ];
 
 function verified(ledger: Ledger, when: string): boolean {
@@ -49,6 +52,12 @@ export async function runAccountabilityCli(args: string[]): Promise<void> {
     process.exitCode = 2;
   };
   if (sub !== "attribute" && sub !== "notices" && sub !== "record") return usage();
+  const mode = accountabilityMode();
+  if (sub === "record" && !args.includes("--dry-run") && mode !== "on") {
+    out(`REFUSED: EARTHDECK_ACCOUNTABILITY is "${mode}"; only "on" lets an operator into the public ledger. Nothing was appended.`);
+    process.exitCode = 1;
+    return;
+  }
   const dir = ledgerDir();
   const ledger = Ledger.open(dir, { createKey: false });
   const registry = operatorRegistry(join(dir, "registry"));

@@ -16,12 +16,22 @@ reference is [CLAUDE.md](CLAUDE.md); the phase plan is [ROADMAP.md](ROADMAP.md).
   (no successful job in 14 h) stays OK because sweeps succeed. AWS billing metrics are not enabled.
 - Stack `earthdeck` healthy, 11 schedules enabled, ledger verifies (8,207 entries, 643 cases, 105 published).
 
-**2026-12-25, flaring record by place (`EARTHDECK_ACCOUNTABILITY=places`, built, not deployed):** owner decision: the
+**2026-12-28, where things stand (read this first):** #28–#39 are merged and deployed; no PR or worker is open.
+Live: the today-first site (#36), publishing with `claude-sonnet-5-6` as reviewer, at most 10 cases a day (about $0.03
+a case; #33, #34: a model can hold a case, never close one), deep zoom wired but off (#37, needs an ArcGIS key in
+`EARTHDECK_ARCGIS_KEY`), the flaring record in mode `places` (#39). 70 cases published, none waiting, no alarm, ledger
+verifies. Purpose, set by the owner on 24 Dec: accountability for the planet's health. Limit, set on 25 Dec: anonymous,
+no company named, no notice sent, no legal exposure.
+Open, in order: (1) learn whether anyone outside uses the flaring record; (2) the same record for a second domain,
+methane once the Copernicus quota is back on 1 Jan 2027; (3) before/after pictures of a case can be mostly cloud
+(pick the clearest scene); (4) flaring and methane rules were never backtested; (5) nightly live smoke test, a test on
+a real iPhone and Safari, one Lighthouse run on a quiet machine. Capture tool for UI work: the private repo `ui-proof`.
+
+**2026-12-25, flaring record by place (`EARTHDECK_ACCOUNTABILITY=places`, live since 25 Dec):** owner decision: the
 site stays anonymous, no company is named or ranked by us, no notice is sent. `places` publishes `/flaring/` and
 `api/flaring/scoreboard.json` by country (governments that endorsed "Zero Routine Flaring by 2030" first) and site,
-with a flare id in OGIM instead of a name. `on`, notices and `accountability record` stay private and unused. To go
-live: upload the two operator extracts to `ledger/registry/` in the state bucket, then deploy with
-`EARTHDECK_ACCOUNTABILITY=places` (`docs/accountability.md`).
+with a flare id in OGIM instead of a name. `on`, notices and `accountability record` stay private and unused;
+`record` refuses unless the switch is `on`. The two operator extracts are in `ledger/registry/` in the state bucket.
 
 **2026-12-24, flaring accountability (built, switched off):** `src/accountability/` attributes a flaring case's
 site to the operator a public record names (OGIM v3.1, cross-checked against the World Bank flare file), lists
