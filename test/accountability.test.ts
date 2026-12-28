@@ -4,11 +4,12 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { attribute } from "../src/accountability/attribute.js";
 import { governmentCommitment, operatorCommitments, ZRF_COMPANIES, ZRF_GOVERNMENTS } from "../src/accountability/commitments.js";
+import { runAccountabilityCli } from "../src/accountability/cli.js";
 import { accountabilityMode } from "../src/accountability/mode.js";
 import { noticeDraft } from "../src/accountability/notice.js";
 import { EXTRACT_COLUMNS, mirroredExtract, OGIM, operatorRegistry, parseOperatorExtract, type OperatorRegistry } from "../src/accountability/operators.js";
@@ -462,4 +463,37 @@ test("owner preview: refused where a site is deployed from, and marked so that i
 
 test("mode: only the exact words switch anything on", () => {
   assert.deepEqual([undefined, "", "off", "places", "on", "ON", "preview", "true"].map((v) => accountabilityMode(v)), ["off", "off", "off", "places", "on", "off", "off", "off"]);
+});
+
+test("accountability record: refused unless the switch is on; a dry run is always allowed", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "accountability-cli-"));
+  const file = join(dir, "record.json");
+  writeFileSync(file, JSON.stringify({ version: 1, notices: [], replies: [] }));
+  const env = { ledger: process.env.EARTHDECK_LEDGER_DIR, mode: process.env.EARTHDECK_ACCOUNTABILITY, exit: process.exitCode };
+  const restore = (k: string, v: string | undefined) => (v === undefined ? delete process.env[k] : (process.env[k] = v));
+  t.after(() => {
+    restore("EARTHDECK_LEDGER_DIR", env.ledger);
+    restore("EARTHDECK_ACCOUNTABILITY", env.mode);
+    process.exitCode = env.exit;
+  });
+  process.env.EARTHDECK_LEDGER_DIR = dir;
+  const run = async (mode: string, ...extra: string[]) => {
+    process.env.EARTHDECK_ACCOUNTABILITY = mode;
+    process.exitCode = undefined;
+    let said = "";
+    const write = t.mock.method(process.stdout, "write", (s: string) => ((said += s), true));
+    try {
+      await runAccountabilityCli(["record", file, "--reviewer", "a", "--second", "reviewer:b", ...extra]);
+    } finally {
+      write.mock.restore();
+    }
+    return said;
+  };
+  for (const mode of ["off", "places"]) {
+    assert.match(await run(mode), new RegExp(`REFUSED: EARTHDECK_ACCOUNTABILITY is "${mode}"`));
+    assert.equal(process.exitCode, 1);
+  }
+  // Past the switch, the command goes on to read the operator files, which this ledger does not have.
+  await assert.rejects(run("places", "--dry-run"), /operator file/);
+  await assert.rejects(run("on"), /operator file/);
 });
